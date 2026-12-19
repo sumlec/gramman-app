@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>gramman</title>
+<meta name="claude:search" content="英文法のパターン練習ドリルを1日1ユニットずつ進める学習アプリ。開本モードでは元の文から1文ずつ変換後の文を表示し、閉本モードでは全文を表示して音声で練習したあと、変換ごとに○×でチェックする。進捗はユニットごとの達成率と推移グラフで確認できる。">
+<meta name="theme-color" content="#2f7a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="gramman">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{
+  --bg:#f4f6f3; --surface:#fff; --ink:#1c2420; --muted:#5f6b65; --line:#d8dfda;
+  --accent:#2f7a5f; --accent-ink:#fff; --accent-soft:#e1efe8;
+  --ok:#2b7a4b; --ng:#c2412d; --cue:#8a5a00; --cue-bg:#fbf0d4;
+  --c1:#2f7a5f; --c2:#3d5fc4;
+  --bad-bg:#fbe3df; --bad-fg:#a4321f; --mid-bg:#fbf0d4; --mid-fg:#8a5a00; --good-bg:#dcf1e3; --good-fg:#1f6b3e;
+  --f-jp:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --f-en:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101512; --surface:#19201c; --ink:#e5ebe7; --muted:#9aa7a0; --line:#2b3530;
+  --accent:#6cc3a0; --accent-ink:#0e1a14; --accent-soft:#1f3229;
+  --ok:#6cc391; --ng:#ef7a66; --cue:#e9c46a; --cue-bg:#3a3018;
+  --c1:#6cc3a0; --c2:#8aa4ff;
+  --bad-bg:#3a1f1b; --bad-fg:#f19a88; --mid-bg:#3a3018; --mid-fg:#e9c46a; --good-bg:#183526; --good-fg:#7fd49e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101512; --surface:#19201c; --ink:#e5ebe7; --muted:#9aa7a0; --line:#2b3530;
+  --accent:#6cc3a0; --accent-ink:#0e1a14; --accent-soft:#1f3229;
+  --ok:#6cc391; --ng:#ef7a66; --cue:#e9c46a; --cue-bg:#3a3018;
+  --c1:#6cc3a0; --c2:#8aa4ff;
+  --bad-bg:#3a1f1b; --bad-fg:#f19a88; --mid-bg:#3a3018; --mid-fg:#e9c46a; --good-bg:#183526; --good-fg:#7fd49e; color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-jp);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:680px;margin:0 auto;padding-block:16px 48px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;letter-spacing:.02em}
+h1 small{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+nav,.seg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px}
+nav button,.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:4px 12px;border-radius:6px;cursor:pointer}
+nav button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:700}
+.seg.big button{font-size:14px;padding:6px 16px}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;letter-spacing:.04em;background:var(--accent-soft);color:var(--accent)}
+.num{font-family:var(--f-mono);color:var(--muted);font-size:12px}
+.meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
+h2{font-size:16px;margin:0}
+.ph{font-size:15px;margin:0}
+.dhead{display:flex;flex-direction:column;gap:4px}
+.dtitle{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.dtitle b{font-family:var(--f-en);font-size:17px}
+.instr{font-size:13.5px;border-left:3px solid var(--accent);padding-left:10px}
+.dnote{font-size:12.5px;color:var(--muted)}
+/* items */
+ol.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+ol.items>li{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:12px}
+ol.items>li:last-child{border-bottom:0;padding-bottom:0}
+.step{display:grid;grid-template-columns:1.6em 1fr auto;gap:2px 6px;align-items:start}
+.step .mk{font-family:var(--f-mono);color:var(--muted);font-size:12.5px;padding-top:3px}
+.step .en{font-family:var(--f-en);font-size:18px;line-height:1.45}
+.step .ja{grid-column:2;font-size:13px;color:var(--muted)}
+.step .nt{grid-column:2;font-size:12px;color:var(--muted)}
+.step .ck{grid-row:1 / span 2;grid-column:3;display:flex;gap:4px}
+.cue{display:inline-block;font-family:var(--f-en);font-size:14px;color:var(--cue);background:var(--cue-bg);border-radius:4px;padding:0 6px;margin-left:6px;white-space:nowrap}
+.hidden-step .en{color:transparent;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 9px);border-radius:3px;height:1.1em;margin-top:6px;user-select:none}
+.ckb{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;width:40px;height:34px;cursor:pointer;font-size:16px;line-height:1}
+.ckb.ok[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.ckb.ng[aria-pressed="true"]{background:var(--ng);border-color:var(--ng);color:var(--surface)}
+.cur{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.audio{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.audio input[type=range]{flex:1;min-width:80px}
+.arow{display:flex;gap:8px;align-items:center;flex:1 1 100%}
+.arow #play{flex:none;white-space:nowrap}
+.stick{position:sticky;z-index:2;box-shadow:0 -8px 8px -4px var(--surface);bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;background:var(--surface);padding-top:6px}
+.stick .btn{flex:1}
+.prog{display:flex;gap:10px;align-items:center;font-size:12px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:70px;flex:1}
+.bar i{display:block;height:100%}
+.bar i.c1,.sw.c1{background:var(--c1)} .bar i.c2,.sw.c2{background:var(--c2)}
+.bar.big{height:10px;border-radius:5px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.today{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.today .ut{font-size:17px;font-weight:700}
+.dlist{display:flex;flex-wrap:wrap;gap:6px}
+.dlist button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer;font-family:var(--f-mono);font-size:12px}
+.dlist button[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.dlist button.done{color:var(--ok)}
+.chart svg{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .axis{fill:var(--muted);font-size:11px;font-family:var(--f-mono)}
+.chart .ln{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.chart .ln.c1{stroke:var(--c1)} .chart .ln.c2{stroke:var(--c2)} .chart .dot.c1{fill:var(--c1)} .chart .dot.c2{fill:var(--c2)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:11.5px}
+td.cell{text-align:center;border-left:2px solid var(--surface)}
+td.cell b{display:block;font-family:var(--f-mono);font-size:13px} td.cell small{display:block;font-family:var(--f-mono);font-size:10.5px;opacity:.8}
+td.ut{white-space:normal;font-size:12px}
+.lv-bad{background:var(--bad-bg);color:var(--bad-fg)} .lv-mid{background:var(--mid-bg);color:var(--mid-fg)}
+.lv-good{background:var(--good-bg);color:var(--good-fg)} .lv-none{background:var(--bg);color:var(--muted);font-size:11px}
+.sw.lv-bad{background:var(--bad-fg)} .sw.lv-mid{background:var(--mid-fg)} .sw.lv-good{background:var(--good-fg)} .sw.lv-none{background:var(--line)}
+.tbl{overflow-x:auto}
+.tbars{display:flex;flex-direction:column;gap:3px}.tbars>div{display:grid;grid-template-columns:3.2em 1fr 3em;gap:8px;align-items:center}
+textarea{width:100%;box-sizing:border-box;min-height:80px;font-family:var(--f-mono);font-size:11.5px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.debug{font-size:12px;border:1px dashed var(--cue);color:var(--cue);border-radius:6px;padding:6px 10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:13px;z-index:9}
+details.lesson{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg)}
+details.lesson summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.lesson p{margin:6px 0;font-size:14px}
+.lesson p.pt{border-left:3px solid var(--cue);padding-left:8px;font-weight:500}
+article.lesson{border-top:1px solid var(--line);padding-top:10px}
+article.lesson h3{font-size:15px;margin:0 0 4px}
+.lex{display:flex;flex-direction:column;gap:4px;margin:6px 0;padding-left:10px}
+.lex div{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.lex .en{font-family:var(--f-en);font-size:16px}.lex .ja{font-size:12.5px;color:var(--muted)}
+table.ltbl{margin:6px 0;width:auto}table.ltbl td{white-space:normal;font-size:13px;vertical-align:top}table.ltbl td:first-child{font-weight:700;white-space:nowrap;padding-right:14px}
+@media (hover:none){.kbd{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="ttl">gramman</h1>
+    <nav aria-label="表示切替">
+      <button id="nav-study" aria-pressed="true">学習</button>
+      <button id="nav-progress" aria-pressed="false">進捗</button>
+      <button id="nav-data" aria-pressed="false">データ</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+"use strict";
+const APP_VERSION = "1.0.1";
+/* ---------- 保存 ---------- */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast = msg => { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2200); };
+let SET = Object.assign({mode:"open", speed:"n", debug:false}, LS.get("dr.settings", {}));
+const saveSet = () => LS.set("dr.settings", SET);
+let DAYOFF = LS.get("dr.dayOffset", 0);
+// 1日の区切りは午前4時
+const today = () => Math.floor((Date.now() - 4*3600e3 - new Date().getTimezoneOffset()*60e3) / 86400e3) + DAYOFF;
+const dayLabel = d => { const x = new Date(d * 86400e3 + 4*3600e3); return `${x.getUTCMonth()+1}/${x.getUTCDate()}`; };
+
+/* ---------- 本（データ） ---------- */
+let BOOKS = {};        // id -> {book:{id,title}, units:{n: unitJson}, audio:Set(keys)}
+let BOOK = LS.get("dr.book", null);
+let LOAD = "loading";
+let AUDIO_URL = {};    // "1.4:n" -> 再生用URL（使うときに作る）
+let AUDIO_KEYS = new Set();
+const B = () => BOOKS[BOOK];
+const UNITS = () => B() ? Object.keys(B().units).map(Number).sort((a,b)=>a-b) : [];
+const unit = n => B().units[n];
+const K = k => `dr.${BOOK}.${k}`;   // 本ごとの保存キー
+
+let PROG, LAP, HIST, POS, TIME;
+function loadBookState(){
+  PROG = Object.assign({open:{}, closed:{}}, LS.get(K("progress"), {}));
+  LAP  = Object.assign({next:UNITS()[0] ?? 0, lap:1, doneDay:null, prev:null}, LS.get(K("lap"), {}));
+  HIST = LS.get(K("hist"), {});
+  POS  = LS.get(K("pos"), null);     // {unit, di, rev, stage, day, free}
+  TIME = LS.get(K("time"), {});      // {日: 秒}
+}
+const save = () => { LS.set(K("time"), TIME); LS.set(K("progress"), PROG); LS.set(K("lap"), LAP); LS.set(K("pos"), POS); recordHistory(); };
+
+/* ---------- チェック ---------- */
+// 変換1回ごとに1つ。repeat（リピート練習）は文ごとに1つ。
+const TYPE = {"consecutive":"Consecutive Drill（連続ドリル）","one-step":"One-Step Drill","two-step":"Two-Step Drill","three-step":"Three-Step Drill","repeat":"リピート練習"};
+const KIND = {try:"Let’s try（音読）", further:"Further Practice（リピート）"};
+function checksOf(d){
+  const out = [];
+  d.items.forEach((it, ii) => {
+    if (d.type === "repeat") out.push({id:`${d.id}:${it.n}:0`, ii, k:0});
+    else for (let k = 1; k < it.chain.length; k++) out.push({id:`${d.id}:${it.n}:${k}`, ii, k});
+  });
+  return out;
+}
+const unitChecks = n => unit(n).drills.flatMap(checksOf);
+const mark = (st, ok) => ({reps:(st?.reps||0)+1, ng:(st?.ng||0)+(ok?0:1), last: ok ? "ok" : "ng", day: today()});
+function setCheck(mode, id, ok){ PROG[mode][id] = mark(PROG[mode][id], ok); save(); }
+function statOf(list, mode){
+  let ok = 0, tried = 0;
+  for (const c of list){ const st = PROG[mode][c.id]; if (st){ tried++; if (st.last === "ok") ok++; } }
+  return {ok, tried, all: list.length};
+}
+const pct = s => s.all ? Math.round(s.ok / s.all * 1000) / 10 : 0;
+function recordHistory(){
+  try{ const all = UNITS().flatMap(unitChecks); HIST[today()] = {o: pct(statOf(all,"open")), c: pct(statOf(all,"closed"))}; LS.set(K("hist"), HIST); }catch(e){}
+}
+
+/* ---------- 周回 ---------- */
+// 1日1ユニット。日付ではなく「次に始める Unit」を記録するので、休んでも続きから。
+const passDone = () => LAP.doneDay === today();
+const todayUnit = () => { const us = UNITS(); return us.includes(LAP.next) ? LAP.next : us[0]; };
+function finishToday(){
+  const us = UNITS(), cur = todayUnit();
+  LAP.prev = {next: LAP.next, lap: LAP.lap};
+  const j = us.indexOf(cur) + 1;
+  if (j >= us.length){ LAP.next = us[0]; LAP.lap++; } else LAP.next = us[j];
+  LAP.doneDay = today(); POS = null; save();
+}
+
+/* ---------- 音声 ---------- */
+const player = new Audio();
+let playingKey = null;
+// 音声はドリルごとに1ファイル（分割しない）。n=ナチュラル / s=スロー / a=1本だけ（Unit 0 など）
+const audioKey = (d, sp) => `${d.id}:${sp}`;
+const hasAudio = d => ["n","s","a"].some(sp => AUDIO_KEYS.has(audioKey(d, sp)));
+const hasBothSpeeds = d => AUDIO_KEYS.has(audioKey(d,"n")) && AUDIO_KEYS.has(audioKey(d,"s"));
+// ドリルを開いたときにそのドリルの音声だけを読み出しておく（再生ボタンを押したらすぐ鳴るように）
+async function prepareAudio(d){
+  for (const sp of ["n","s","a"]){
+    const k = audioKey(d, sp);
+    if (!AUDIO_KEYS.has(k) || AUDIO_URL[k]) continue;
+    try{ const b = await IDB.get(`audio:${BOOK}:${k}`); if (b) AUDIO_URL[k] = URL.createObjectURL(b); }catch(e){}
+  }
+  const btn = document.getElementById("play"); if (btn) btn.disabled = false;
+}
+function playTrack(d){
+  const sp = [SET.speed, SET.speed === "n" ? "s" : "n", "a"].find(x => AUDIO_KEYS.has(audioKey(d, x)));
+  const key = sp && audioKey(d, sp), src = key && AUDIO_URL[key]; if (!src) return;
+  if (playingKey === key && !player.paused){ player.pause(); return updAudio(); }
+  if (playingKey !== key){ player.src = src; playingKey = key; }
+  player.play().catch(err => { if (err?.name !== "AbortError") toast("音声を再生できませんでした"); });
+}
+function updAudio(){
+  const b = document.getElementById("play"); if (b) b.textContent = player.paused ? "▶ 再生" : "❚❚ 一時停止";
+  const r = document.getElementById("seek"); if (r && player.duration) r.value = player.currentTime / player.duration * 1000;
+  const t = document.getElementById("atime"); if (t) t.textContent = player.duration ? `${fmt(player.currentTime)} / ${fmt(player.duration)}` : "";
+}
+const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+["play","pause","timeupdate","loadedmetadata","ended"].forEach(e => player.addEventListener(e, updAudio));
+
+/* ---------- 学習時間 ---------- */
+// 学習画面を開いていて、5分以内に操作があるか音声を再生している間だけ数える
+let lastAct = Date.now();
+["pointerdown","keydown","scroll"].forEach(e => addEventListener(e, () => lastAct = Date.now(), {passive:true, capture:true}));
+const fmtMin = sec => sec >= 3600 ? `${Math.floor(sec/3600)}時間${Math.floor(sec%3600/60)}分` : `${Math.floor(sec/60)}分`;
+function tickClock(){ const el = document.getElementById("clock"); if (el && TIME) el.textContent = `⏱ 今日 ${fmt(TIME[today()] || 0)}`; }
+setInterval(() => {
+  if (!TIME || current !== "study" || screen !== "drill" || document.visibilityState !== "visible") return;
+  if (Date.now() - lastAct > 5 * 60e3 && player.paused) return;
+  const t = today(); TIME[t] = (TIME[t] || 0) + 1;
+  if (TIME[t] % 10 === 0) LS.set(K("time"), TIME);
+  tickClock();
+}, 1000);
+addEventListener("visibilitychange", () => { if (TIME) LS.set(K("time"), TIME); });
+
+/* ---------- 画面 ---------- */
+const view = document.getElementById("view");
+let current = "study", screen = "home";
+function go(v){ current = v; ["study","progress","data"].forEach(n => document.getElementById("nav-"+n).setAttribute("aria-pressed", n === v)); if (v === "study" && !(POS && POS.day === today())) screen = "home"; render(); }
+["study","progress","data"].forEach(n => document.getElementById("nav-"+n).onclick = () => go(n));
+function render(){
+  document.getElementById("ttl").innerHTML = B() ? `${esc(B().book.short || B().book.title)}` : "gramman";
+  if (LOAD !== "ok" || !B()) return renderEmpty();
+  if (current === "progress") return renderProgress();
+  if (current === "data") return renderData();
+  return screen === "drill" && POS ? renderDrill() : renderHome();
+}
+const modeSeg = (cls="") => `<div class="seg ${cls}" role="group" aria-label="モード"><button data-mode="open" aria-pressed="${SET.mode==="open"}">開本</button><button data-mode="closed" aria-pressed="${SET.mode==="closed"}">閉本</button></div>`;
+function bindMode(after){
+  view.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { SET.mode = b.dataset.mode; saveSet(); after(); });
+}
+const progLine = (s, cls, label) => `<div class="prog"><span style="width:3em">${label}</span><div class="bar"><i class="${cls}" style="width:${s.all ? s.ok/s.all*100 : 0}%"></i></div><span class="num">${s.ok}/${s.all}</span></div>`;
+
+function renderEmpty(){
+  if (LOAD === "loading"){ view.innerHTML = `<section class="panel"><h2>準備しています…</h2></section>`; return; }
+  view.innerHTML = `<section class="panel">
+    <h2>はじめに：データを読み込む</h2>
+    <p class="small" style="margin:0">お手持ちのデータファイル（.pack）を選んでください。読み込みは最初の1回だけです。</p>
+    <label class="btn primary" for="pack" style="text-align:center">データファイルを選ぶ</label><input type="file" id="pack" hidden>
+    <p class="small muted" id="packMsg" style="margin:0">データはこの端末の中だけに保存され、外部には送られません。</p></section>`;
+  bindImport("pack", "packMsg");
+}
+
+function renderHome(){
+  const u = todayUnit(), U = unit(u), done = passDone(), us = UNITS();
+  const list = unitChecks(u);
+  const free = POS && POS.day === today() ? POS : null;
+  view.innerHTML = `<section class="panel">
+    ${SET.debug ? debugBox() : ""}
+    <div class="meta"><span class="chip">第${LAP.lap}周</span><span>${us.length}日で1周</span><span class="num" style="margin-left:auto">今日の学習 ${fmtMin(TIME[today()] || 0)}・収録 ${us.length} Unit</span></div>
+    <div class="row" style="justify-content:space-between"><span class="small muted">モード</span>${modeSeg("big")}</div>
+    ${done ? `<h2>今日の学習は終わりました</h2><p class="small muted" style="margin:0">次回は Unit ${todayUnit()}「${esc(unit(todayUnit()).title)}」です。</p>` : ""}
+    <div class="today">
+      <div class="meta"><span class="chip">${done ? "次回" : "今日"}</span><span class="num">Unit ${u}</span></div>
+      <div class="ut">${esc(U.title)}</div>
+      <div class="small muted">ドリル ${U.drills.length}本・チェック ${list.length}個</div>
+      ${progLine(statOf(list,"open"),"c1","開本")}${progLine(statOf(list,"closed"),"c2","閉本")}
+      ${done ? "" : `<button class="btn primary" id="start">${free && free.unit === u && !free.free ? `続きから（${free.di < 0 ? "解説" : "ドリル " + U.drills[free.di].id}）` : "学習を始める"}</button>`}
+    </div>
+    <div class="row small"><span class="muted">ほかの Unit を練習：</span><select id="other">${us.map(n => `<option value="${n}" ${n===u?"selected":""}>Unit ${n} ${esc(unit(n).title)}</option>`).join("")}</select><button class="btn sm" id="openOther">開く</button></div>
+    <p class="muted small" style="margin:0">1日に1 Unit 進みます。開本は元の文から1文ずつ答えを表示、閉本は全文を表示して音声で練習し、あとでチェックします。モードはいつでも切り替えられます。</p>
+  </section>`;
+  bindMode(renderHome);
+  const st = document.getElementById("start");
+  if (st) st.onclick = () => { if (!(free && free.unit === u && !free.free)) POS = {unit:u, di: introsOf(U).length ? -1 : 0, rev:0, stage:"ask", day:today(), free:false}; save(); screen = "drill"; render(); };
+  document.getElementById("openOther").onclick = () => { const n = +document.getElementById("other").value; POS = {unit:n, di: introsOf(unit(n)).length ? -1 : 0, rev:0, stage:"ask", day:today(), free: n !== u || done}; save(); screen = "drill"; render(); };
+  bindDebug();
+}
+
+function stepHtml(s, opts){
+  const {mk, check, hidden, isCur, mode, hideCue} = opts;
+  const st = check ? PROG[mode][check.id] : null;
+  return `<div class="step ${hidden ? "hidden-step" : ""}">
+    <span class="mk">${mk}</span>
+    <span class="en ${isCur ? "cur" : ""}">${hidden ? "&nbsp;" : esc(s.en)}${!hidden && s.cue && !hideCue ? `<span class="cue">（${esc(s.cue)}）</span>` : ""}</span>
+    ${check && !hidden ? `<span class="ck"><button class="ckb ng" data-ck="${check.id}" data-v="0" aria-pressed="${st?.last==="ng" && st.day===today()}" aria-label="できなかった">×</button><button class="ckb ok" data-ck="${check.id}" data-v="1" aria-pressed="${st?.last==="ok" && st.day===today()}" aria-label="できた">○</button></span>` : ""}
+    ${!hidden && s.ja ? `<span class="ja">${esc(s.ja)}</span>` : ""}
+    ${!hidden && s.note ? `<span class="nt">※${esc(s.note)}</span>` : ""}
+  </div>`;
+}
+
+const lessonOf = (U, id) => (U.lessons || []).find(l => l.id === id);
+const introsOf = U => (U.lessons || []).filter(l => l.intro);
+function lessonHtml(l){
+  return l.blocks.map(b => b.p ? `<p>${esc(b.p)}</p>` : b.pt ? `<p class="pt">${esc(b.pt)}</p>`
+    : b.ex ? `<div class="lex">${b.ex.map(([en, ja]) => `<div><span class="en">${esc(en)}</span><span class="ja">${esc(ja)}</span></div>`).join("")}</div>`
+    : b.tbl ? `<table class="ltbl">${b.tbl.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : "").join("");
+}
+function drillNav(U, mode){
+  const intro = introsOf(U).length ? `<button data-di="-1" aria-current="${POS.di === -1}">解説</button>` : "";
+  return `<div class="dlist">${intro}${U.drills.map((x, i) => { const a = statOf(checksOf(x), mode); return `<button data-di="${i}" aria-current="${i===POS.di}" class="${a.ok===a.all ? "done" : ""}">${x.id}</button>`; }).join("")}</div>`;
+}
+const headMeta = U => `<div class="meta"><span class="num">Unit ${POS.unit}・${esc(U.title)}</span>${POS.free ? `<span class="chip">自由練習</span>` : ""}<span class="num" id="clock" title="今日の学習時間"></span><span style="margin-left:auto">${modeSeg()}</span></div>`;
+function renderIntro(){
+  const U = unit(POS.unit), mode = SET.mode;
+  view.innerHTML = `<section class="panel">${headMeta(U)}${drillNav(U, mode)}
+    <h2>Unit ${POS.unit} の解説</h2>
+    ${introsOf(U).map(l => `<article class="lesson"><h3>${esc(l.title)}</h3>${lessonHtml(l)}</article>`).join("")}
+    <div class="stick"><button class="btn primary" id="nextd">ドリルを始める →</button></div>
+    <div class="row"><button class="btn sm" id="home" style="margin-left:auto">ホームへ</button></div></section>`;
+  bindMode(renderIntro);
+  view.querySelectorAll("[data-di]").forEach(b => b.onclick = () => moveDrill(+b.dataset.di));
+  document.getElementById("nextd").onclick = () => moveDrill(0);
+  document.getElementById("home").onclick = () => { screen = "home"; render(); };
+  tickClock();
+}
+function renderDrill(){
+  if (POS.di === -1) return renderIntro();
+  const U = unit(POS.unit), d = U.drills[POS.di], mode = SET.mode;
+  const checks = checksOf(d), n = checks.length, byKey = new Map(checks.map((c, i) => [`${c.ii}:${c.k}`, i]));
+  const reveal = mode === "open" && d.type !== "repeat";
+  // 開本：ask＝問い（元の文と合図）を表示中、ans＝答えを表示した直後（○×を付けると次の問いが出る）
+  let R = reveal ? Math.min(POS.rev || 0, n) : n, stage = reveal ? (POS.stage === "ans" && R > 0 ? "ans" : "ask") : "ask";
+  const curAns = stage === "ans" ? R - 1 : -1;
+  const askIdx = reveal && stage === "ask" && R < n ? R : -1;
+  const lastItem = !reveal ? Infinity : stage === "ans" ? checks[R - 1].ii : askIdx >= 0 ? checks[askIdx].ii : Infinity;
+  const items = d.items.map((it, ii) => {
+    if (ii > lastItem) return "";
+    const rows = it.chain.map((s, k) => {
+      if (d.type === "repeat") return stepHtml(s, {mk: it.label ? `${it.label})` : `${it.n})`, check: checks[byKey.get(`${ii}:0`)], mode});
+      const ci = k === 0 ? -1 : byKey.get(`${ii}:${k}`);
+      if (reveal && k > 0 && ci > (askIdx >= 0 ? askIdx : R - 1)) return "";
+      const hidden = reveal && ci === askIdx && askIdx >= 0;
+      const mk = k === 0 ? (d.type === "consecutive" ? "KS" : `${it.n})`) : (d.type === "consecutive" ? `${k})` : "➡");
+      return stepHtml(s, {mk, check: k > 0 ? checks[ci] : null, hidden, mode, isCur: ci >= 0 && ci === curAns, hideCue: ci >= 0 && ci === curAns});
+    }).join("");
+    return `<li>${rows}</li>`;
+  }).join("");
+  const st = statOf(checks, mode), last = POS.di === U.drills.length - 1;
+  const lesson = d.lesson && lessonOf(U, d.lesson), firstOfLesson = lesson && U.drills.findIndex(x => x.lesson === d.lesson) === POS.di;
+  const nextLabel = last ? (POS.free ? "この Unit を終える" : "今日の Unit を終える") : "次のドリルへ →";
+  const finished = !reveal || (stage === "ask" && askIdx < 0);
+  view.innerHTML = `<section class="panel">
+    ${headMeta(U)}${drillNav(U, mode)}
+    <div class="dhead">
+      <div class="dtitle"><b>${TYPE[d.type]}</b>${d.kind ? `<span class="small muted">${KIND[d.kind]}</span>` : ""}<span class="chip">Track ${esc(d.track.replace(/^Unit\s*/,""))}</span></div>
+      ${lesson ? `<details class="lesson" ${firstOfLesson ? "open" : ""}><summary>解説：${esc(lesson.title)}</summary>${lessonHtml(lesson)}</details>` : `<div class="small muted">${esc(d.section)}</div>`}
+      <div class="instr">${esc(d.instruction)}</div>
+      ${d.note ? `<div class="dnote">※${esc(d.note)}</div>` : ""}
+    </div>
+    ${hasAudio(d) ? `<div class="audio">${hasBothSpeeds(d) ? `<div class="seg"><button data-sp="s" aria-pressed="${SET.speed==="s"}">スロー</button><button data-sp="n" aria-pressed="${SET.speed==="n"}">ナチュラル</button></div>` : `<span class="small muted">スロー2回 → ナチュラル2回</span>`}
+       <div class="arow"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置"><span class="num" id="atime"></span><button class="btn sm" id="play">▶ 再生</button></div></div>`
+     : `<div class="small muted">音声は未読み込みです（「データ」タブで音声入りのデータファイルを読み込むと再生できます）</div>`}
+    <ol class="items">${items}</ol>
+    <div class="row small muted">このドリル（${mode === "open" ? "開本" : "閉本"}）：○ ${st.ok} / ${st.all}</div>
+    <div class="stick">
+      ${!finished ? (stage === "ask" ? `<button class="btn primary" id="reveal">答えを表示 <span class="kbd small">(Space)</span></button>`
+                                     : `<span class="small" style="align-self:center;flex:1">言えたら ○、言えなかったら × <span class="kbd muted">(2 / 1)</span></span><button class="btn sm" id="skip" style="flex:none">判定せず次へ</button>`)
+        : `${mode === "closed" || d.type === "repeat" ? `<button class="btn" id="allok">未チェックを全部○</button>` : ""}<button class="btn primary" id="nextd">${nextLabel}</button>`}
+    </div>
+    <div class="row"><button class="btn sm" id="prevd" ${POS.di <= 0 && !introsOf(U).length ? "disabled" : ""}>← 前へ</button>${reveal ? `<button class="btn sm" id="again">最初から</button>` : ""}<button class="btn sm" id="home" style="margin-left:auto">ホームへ</button></div>
+  </section>`;
+  bindMode(renderDrill);
+  const $ = id => document.getElementById(id);
+  view.querySelectorAll("[data-di]").forEach(b => b.onclick = () => moveDrill(+b.dataset.di));
+  view.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => {
+    const id = b.dataset.ck; setCheck(mode, id, b.dataset.v === "1");
+    if (reveal && stage === "ans" && checks[curAns].id === id){ POS.stage = "ask"; save(); }   // ○×を付けたら次の問いへ
+    renderDrill();
+  });
+  view.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { SET.speed = b.dataset.sp; saveSet(); const was = !player.paused; player.pause(); playingKey = null; renderDrill(); if (was) playTrack(d); });
+  if ($("play")) $("play").onclick = () => playTrack(d);
+  if ($("seek")) $("seek").oninput = ev => { if (player.duration) player.currentTime = ev.target.value / 1000 * player.duration; };
+  if ($("reveal")) $("reveal").onclick = () => { POS.rev = R + 1; POS.stage = "ans"; save(); renderDrill(); };
+  if ($("skip")) $("skip").onclick = () => { POS.stage = "ask"; save(); renderDrill(); };
+  if ($("allok")) $("allok").onclick = () => { checks.forEach(c => { const x = PROG[mode][c.id]; if (!(x && x.day === today())) PROG[mode][c.id] = mark(x, true); }); save(); renderDrill(); };
+  if ($("nextd")) $("nextd").onclick = () => last ? endUnit() : moveDrill(POS.di + 1);
+  if ($("prevd")) $("prevd").onclick = () => moveDrill(POS.di - 1);
+  if ($("again")) $("again").onclick = () => { POS.rev = 0; POS.stage = "ask"; save(); renderDrill(); };
+  $("home").onclick = () => { player.pause(); screen = "home"; render(); };
+  updAudio(); tickClock();
+  if (hasAudio(d) && !["n","s","a"].every(sp => !AUDIO_KEYS.has(audioKey(d, sp)) || AUDIO_URL[audioKey(d, sp)])){ $("play").disabled = true; prepareAudio(d); }
+  const cur = view.querySelector(".hidden-step, .cur"); if (cur && reveal) cur.scrollIntoView({block:"nearest"});
+}
+function moveDrill(i){
+  const U = unit(POS.unit); if (i < (introsOf(U).length ? -1 : 0) || i >= U.drills.length) return;
+  player.pause(); playingKey = null;
+  POS.di = i; POS.rev = 0; POS.stage = "ask"; save(); renderDrill(); window.scrollTo({top:0});
+}
+function endUnit(){
+  player.pause();
+  if (!POS.free && !passDone()){ const u = POS.unit; finishToday(); toast(`Unit ${u} が終わりました。次回は Unit ${todayUnit()} です`); }
+  else { POS = null; save(); toast("練習を終えました"); }
+  screen = "home"; render();
+}
+document.addEventListener("keydown", ev => {
+  if (current !== "study" || screen !== "drill" || /input|textarea|select/i.test(ev.target.tagName)) return;
+  const $ = id => document.getElementById(id);
+  if (ev.code === "Space" && ($("reveal") || $("skip"))){ ev.preventDefault(); ($("reveal") || $("skip")).click(); }
+  else if ((ev.key === "1" || ev.key === "2") && $("skip")){ const b = view.querySelector(`.cur ~ .ck .ckb.${ev.key === "2" ? "ok" : "ng"}`); if (b) b.click(); }
+});
+
+/* ---------- デバッグ ---------- */
+function debugBox(){
+  return `<div class="debug"><div>デバッグ：いまの日付は ${dayLabel(today())}${DAYOFF ? `（実際の今日から +${DAYOFF}日）` : ""}</div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="dbgNext">翌日へ進める</button><button class="btn sm" id="dbgRedo">今日をやり直す</button>${DAYOFF ? `<button class="btn sm" id="dbgBack">実際の今日に戻す</button>` : ""}<button class="btn sm" id="dbgReset">履歴をクリアして最初に戻る</button></div>
+    <div class="row small" id="dbgConfirm" hidden style="margin-top:6px"><span>この本の記録・周回・日付をすべて消して、初日の状態に戻します。元に戻せません。</span><button class="btn sm" id="dbgYes" style="border-color:var(--ng);color:var(--ng)">消して最初に戻る</button><button class="btn sm" id="dbgNo">やめる</button></div></div>`;
+}
+function bindDebug(){
+  const $ = id => document.getElementById(id); if (!$("dbgNext")) return;
+  const setOff = n => { DAYOFF = n; LS.set("dr.dayOffset", n); renderHome(); };
+  $("dbgNext").onclick = () => { setOff(DAYOFF + 1); toast(`${dayLabel(today())} に切り替えました`); };
+  if ($("dbgBack")) $("dbgBack").onclick = () => setOff(0);
+  $("dbgRedo").onclick = () => { if (passDone() && LAP.prev){ LAP.next = LAP.prev.next; LAP.lap = LAP.prev.lap; } LAP.doneDay = null; POS = null; save(); renderHome(); toast("今日の Unit をやり直せるようにしました（記録は残ります）"); };
+  $("dbgReset").onclick = () => $("dbgConfirm").hidden = false;
+  $("dbgNo").onclick = () => $("dbgConfirm").hidden = true;
+  $("dbgYes").onclick = () => { PROG = {open:{}, closed:{}}; TIME = {}; HIST = {}; POS = null; LAP = {next:UNITS()[0], lap:1, doneDay:null, prev:null}; DAYOFF = 0; LS.set("dr.dayOffset", 0); LS.del(K("hist")); save(); HIST = {}; LS.set(K("hist"), {}); renderHome(); toast("最初の状態に戻しました"); };
+}
+
+/* ---------- 進捗 ---------- */
+const LEVEL = p => p >= 100 ? "lv-good" : p > 70 ? "lv-mid" : "lv-bad";
+function historyChart(){
+  const days = Object.keys(HIST).map(Number).sort((a,b)=>a-b).slice(-60);
+  if (!days.length) return `<p class="muted small" style="margin:0">学習すると、日ごとの達成度がここにグラフで表示されます。</p>`;
+  const W = 360, H = 190, L = 36, R = 10, T = 10, Bm = 24;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (days.length - 1);
+  const y = v => T + (H - T - Bm) * (1 - v / 100);
+  let g = "";
+  for (const v of [0,25,50,75,100]) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L-6}" y="${y(v)+4}" class="axis" text-anchor="end">${v}%</text>`;
+  const ticks = days.length <= 7 ? days.map((d,i)=>i) : [0, Math.floor((days.length-1)/2), days.length-1];
+  for (const i of ticks) g += `<text x="${x(i)}" y="${H-8}" class="axis" text-anchor="middle">${dayLabel(days[i])}</text>`;
+  for (const [k, cls] of [["o","c1"],["c","c2"]]){
+    const pts = days.map((d,i) => `${x(i).toFixed(1)},${y(HIST[d][k] || 0).toFixed(1)}`);
+    if (days.length > 1) g += `<polyline points="${pts.join(" ")}" class="ln ${cls}"/>`;
+    const lp = pts[pts.length-1].split(","); g += `<circle cx="${lp[0]}" cy="${lp[1]}" r="4" class="dot ${cls}"/>`;
+  }
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="達成度の推移">${g}</svg></div>
+    <div class="legend"><span><i class="sw c1"></i>開本</span><span><i class="sw c2"></i>閉本</span></div>`;
+}
+function timeBlock(){
+  const t = today(), all = Object.values(TIME).reduce((a,b) => a + b, 0);
+  const days = Array.from({length:14}, (_, i) => t - 13 + i), max = Math.max(600, ...days.map(d => TIME[d] || 0));
+  const wk = days.slice(-7).reduce((a, d) => a + (TIME[d] || 0), 0);
+  return `<div class="row" style="gap:20px"><div><span class="small muted">今日</span><div class="num" style="font-size:18px;color:var(--ink)">${fmtMin(TIME[t] || 0)}</div></div>
+      <div><span class="small muted">直近7日</span><div class="num" style="font-size:18px;color:var(--ink)">${fmtMin(wk)}</div></div>
+      <div><span class="small muted">累計</span><div class="num" style="font-size:18px;color:var(--ink)">${fmtMin(all)}</div></div></div>
+    <div class="tbars">${days.map(d => `<div><span class="num">${dayLabel(d)}</span><div class="bar"><i class="c1" style="width:${(TIME[d]||0)/max*100}%"></i></div><span class="num">${TIME[d] ? Math.round(TIME[d]/60) + "分" : ""}</span></div>`).join("")}</div>
+    <p class="muted small" style="margin:0">学習画面を開いている時間を数えます。5分以上操作がなく、音声も止まっているあいだは数えません。</p>`;
+}
+function renderProgress(){
+  const all = UNITS().flatMap(unitChecks);
+  const cell = s => s.tried ? `<td class="cell ${LEVEL(pct(s))}"><b>${Math.floor(pct(s))}%</b><small>${s.ok}/${s.all}</small></td>` : `<td class="cell lv-none">未着手<small>${s.all}</small></td>`;
+  const rows = UNITS().map(n => { const l = unitChecks(n); return `<tr><th scope="row" class="num">${n}</th><td class="ut">${esc(unit(n).title)}</td>${cell(statOf(l,"open"))}${cell(statOf(l,"closed"))}</tr>`; }).join("");
+  view.innerHTML = `<section class="panel"><h2 class="ph">達成状況</h2>
+    ${[["open","開本","c1"],["closed","閉本","c2"]].map(([m,label,cls]) => { const s = statOf(all, m); return `<div><div class="row" style="justify-content:space-between"><span><i class="sw ${cls}"></i>${label}</span><b class="num" style="font-size:18px;color:var(--ink)">${pct(s)}%</b></div>
+      <div class="bar big"><i class="${cls}" style="width:${pct(s)}%"></i></div><span class="small muted">${s.ok} / ${s.all}（着手 ${s.tried}）</span></div>`; }).join("")}
+    <p class="muted small" style="margin:0">変換1回（リピート練習は1文）ごとに、最後に付けたチェックが ○ の数です。開本と閉本は別々に記録します。</p></section>
+    <section class="panel"><h2 class="ph">推移</h2>${historyChart()}</section>
+    <section class="panel"><h2 class="ph">学習時間</h2>${timeBlock()}</section>
+    <section class="panel"><h2 class="ph">Unit ごと</h2>
+    <div class="legend"><span><i class="sw lv-bad"></i>〜70%</span><span><i class="sw lv-mid"></i>71〜99%</span><span><i class="sw lv-good"></i>100%</span><span><i class="sw lv-none"></i>未着手</span></div>
+    <div class="tbl"><table><thead><tr><th>UNIT</th><th></th><th>開本</th><th>閉本</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+/* ---------- データ・設定 ---------- */
+function renderData(){
+  const bk = B(), ids = Object.keys(BOOKS);
+  view.innerHTML = `<section class="panel"><h2 class="ph">データ</h2>
+    ${ids.length > 1 ? `<label class="row small">本を切り替える <select id="book">${ids.map(i => `<option value="${i}" ${i===BOOK?"selected":""}>${esc(BOOKS[i].book.title)}</option>`).join("")}</select></label>` : ""}
+    <div class="small">${esc(bk.book.title)}：${UNITS().length} Unit・ドリル ${UNITS().reduce((n,u) => n + unit(u).drills.length, 0)}本・音声 ${AUDIO_KEYS.size} トラック</div>
+    <p class="muted small" style="margin:0">データファイルを読み込むと、その本が追加されます（同じ本なら入れ直し）。学習記録はそのまま残ります。</p>
+    <label class="btn" for="repack" style="text-align:center">データファイルを読み込む</label><input type="file" id="repack" hidden><span class="small muted" id="repackMsg"></span>
+    <span class="small muted">アプリのバージョン：${APP_VERSION}</span></section>
+  <section class="panel"><h2 class="ph">設定</h2>
+    <label class="row small"><input type="checkbox" id="dbg" ${SET.debug ? "checked" : ""}> デバッグモード（ホームに「翌日へ進める」「今日をやり直す」を表示）</label>
+    <div class="row"><button class="btn sm" id="lapReset">周回を最初の Unit に戻す</button><span class="small muted">いま：第${LAP.lap}周・次は Unit ${todayUnit()}</span></div></section>
+  <section class="panel"><h2 class="ph">学習記録のバックアップ</h2>
+    <p class="muted small" style="margin:0">記録はこのブラウザ内にだけ保存されています。下の文字列をコピーして保管すれば、別の端末に貼り付けて復元できます（この本の分）。</p>
+    <textarea id="backup" readonly></textarea><div class="row"><button class="btn" id="copy">コピー</button></div>
+    <textarea id="restore" placeholder="ここにバックアップを貼り付けて「復元」"></textarea>
+    <div class="row"><button class="btn" id="doRestore">復元</button><button class="btn" id="wipe">学習記録を消去</button></div>
+    <div id="confirmWipe" class="row small" hidden><span>この本の学習記録をすべて消去します。元に戻せません。</span><button class="btn" id="wipeYes" style="border-color:var(--ng);color:var(--ng)">消去する</button><button class="btn" id="wipeNo">やめる</button></div></section>`;
+  const $ = id => document.getElementById(id);
+  if ($("book")) $("book").onchange = ev => { BOOK = ev.target.value; LS.set("dr.book", BOOK); loadBookState(); render(); toast("本を切り替えました"); };
+  bindImport("repack", "repackMsg");
+  $("dbg").onchange = ev => { SET.debug = ev.target.checked; saveSet(); };
+  $("lapReset").onclick = () => { LAP = {next:UNITS()[0], lap:1, doneDay:null, prev:null}; POS = null; save(); toast("周回を最初に戻しました"); renderData(); };
+  $("backup").value = JSON.stringify({book: BOOK, progress: PROG, lap: LAP, hist: HIST, time: TIME});
+  $("copy").onclick = () => navigator.clipboard?.writeText($("backup").value).then(() => toast("コピーしました"), () => { $("backup").select(); toast("選択しました。手動でコピーしてください"); });
+  $("doRestore").onclick = () => { try{ const j = JSON.parse($("restore").value); if (j.book && j.book !== BOOK) return toast("別の本のバックアップです"); PROG = Object.assign({open:{}, closed:{}}, j.progress); if (j.lap) LAP = j.lap; HIST = j.hist || {}; LS.set(K("hist"), HIST); TIME = j.time || TIME; save(); toast("学習記録を復元しました"); renderData(); }catch(e){ toast("貼り付けた内容を読めませんでした"); } };
+  $("wipe").onclick = () => $("confirmWipe").hidden = false;
+  $("wipeNo").onclick = () => $("confirmWipe").hidden = true;
+  $("wipeYes").onclick = () => { PROG = {open:{}, closed:{}}; TIME = {}; HIST = {}; LS.set(K("hist"), {}); LAP = {next:UNITS()[0], lap:1, doneDay:null, prev:null}; POS = null; save(); HIST = {}; LS.set(K("hist"), {}); toast("学習記録を消去しました"); go("study"); };
+}
+
+/* ---------- データファイル（IndexedDB） ---------- */
+const IDB = {
+  open(){ return new Promise((ok, ng) => { const r = indexedDB.open("drill", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); },
+  async get(k){ const db = await this.open(); return new Promise((ok, ng) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); },
+  async keys(){ const db = await this.open(); return new Promise((ok, ng) => { const r = db.transaction("kv").objectStore("kv").getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); },
+  async putMany(obj, dropPrefix){ const db = await this.open(); const ks = dropPrefix ? await this.keys() : []; return new Promise((ok, ng) => { const t = db.transaction("kv","readwrite"), s = t.objectStore("kv");
+    ks.filter(k => String(k).startsWith(dropPrefix)).forEach(k => s.delete(k)); for (const k in obj) s.put(obj[k], k); t.oncomplete = () => ok(); t.onerror = () => ng(t.error); t.onabort = () => ng(t.error); }); }
+};
+// 形式："DRLPACK1" + ヘッダ長(uint32 LE) + ヘッダJSON {book:{id,title,short}, units:[...], audio:{"1.4:n":[off,len], ...}} + 音声を連結
+async function importPack(file, onStep){
+  // 大きなファイルでも端末のメモリを使い切らないよう、少しずつ読んで保存する
+  const h = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (h.length < 12 || new TextDecoder().decode(h.slice(0, 8)) !== "DRLPACK1") throw new Error("format");
+  const n = new DataView(h.buffer).getUint32(8, true);
+  const head = JSON.parse(await file.slice(12, 12 + n).text());
+  if (!head.book?.id || !Array.isArray(head.units)) throw new Error("format");
+  const id = head.book.id, base = 12 + n, entries = Object.entries(head.audio || {});
+  await IDB.putMany({}, `audio:${id}:`);   // 前の音声を消す
+  for (let i = 0; i < entries.length; i += 8){
+    const put = {};
+    for (const [k, [off, len]] of entries.slice(i, i + 8))
+      put[`audio:${id}:${k}`] = new Blob([await file.slice(base + off, base + off + len).arrayBuffer()], {type:"audio/mpeg"});
+    await IDB.putMany(put);
+    onStep(`音声を保存しています… ${Math.min(i + 8, entries.length)} / ${entries.length}`);
+  }
+  await IDB.putMany({[`head:${id}`]: {book: head.book, units: head.units, audio: entries.map(e => e[0]), imported: Date.now()}});
+  try{ await navigator.storage?.persist?.(); }catch(e){}
+  return id;
+}
+function bindImport(inputId, msgId){
+  document.getElementById(inputId).onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return; const msg = document.getElementById(msgId);
+    try{ msg.textContent = "読み込んでいます…"; const id = await importPack(f, t => msg.textContent = t); BOOK = id; LS.set("dr.book", id); await loadData(); toast("データを読み込みました"); }
+    catch(e){ console.error(e); msg.textContent = e.message === "format" ? "このファイルはデータファイルではないようです" : "保存できませんでした。空き容量を確認してください"; }
+  };
+}
+async function loadData(){
+  BOOKS = {};
+  const embedAudio = {};
+  if (window.EMBED) for (const p of [].concat(window.EMBED)){
+    BOOKS[p.book.id] = {book: p.book, units: Object.fromEntries(p.units.map(u => [u.unit, u])), audio: []};
+    embedAudio[p.book.id] = p.audio || {};   // {"1.4:n": "audio/1.4_n.mp3"}（データを埋め込んだ版で使う）
+  }
+  try{
+    const keys = await IDB.keys();
+    for (const k of keys.filter(k => String(k).startsWith("head:"))){
+      const h = await IDB.get(k); BOOKS[h.book.id] = {book: h.book, units: Object.fromEntries(h.units.map(u => [u.unit, u])), audio: h.audio || []};
+    }
+  }catch(e){ console.error(e); }
+  if (!BOOKS[BOOK]) BOOK = Object.keys(BOOKS)[0] || null;
+  if (BOOK){
+    Object.values(AUDIO_URL).forEach(u => u.startsWith("blob:") && URL.revokeObjectURL(u));
+    AUDIO_URL = {...(embedAudio[BOOK] || {})};
+    AUDIO_KEYS = new Set([...Object.keys(AUDIO_URL), ...B().audio]);
+    LS.set("dr.book", BOOK); loadBookState(); LOAD = "ok";
+  } else LOAD = "none";
+  render();
+}
+
+/* ---------- オフライン対応（PWA として置いたときだけ） ---------- */
+if (!window.EMBED && "serviceWorker" in navigator && (location.protocol === "https:" || ["localhost","127.0.0.1"].includes(location.hostname))){
+  let reg = null, pending = false;
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(r => { reg = r; r.update().catch(()=>{}); }).catch(()=>{}));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg?.update().catch(()=>{}); });
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (screen === "drill") pending = true; else location.reload(); });
+  setInterval(() => { if (pending && screen !== "drill") location.reload(); }, 2000);
+}
+render();
+loadData();
+</script>
+</body>
+</html>
