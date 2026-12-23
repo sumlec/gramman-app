@@ -1,5 +1,5 @@
 // オフライン用：アプリ本体とフォントを端末に保存する。更新時は VERSION と index.html の APP_VERSION を上げる
-const VERSION = "1.0.1";
+const VERSION = "1.1.0";
 const CACHE = "drill-" + VERSION;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => {

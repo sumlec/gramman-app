@@ -104,7 +104,9 @@ ol.items>li:last-child{border-bottom:0;padding-bottom:0}
 .dlist{display:flex;flex-wrap:wrap;gap:6px}
 .dlist button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer;font-family:var(--f-mono);font-size:12px}
 .dlist button[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
-.dlist button.done{color:var(--ok)}
+.dlist button.ok{background:var(--good-bg);color:var(--good-fg);border-color:var(--ok)}
+.dlist button.ng{background:var(--bad-bg);color:var(--bad-fg);border-color:var(--ng)}
+.dlist button[aria-current="true"].ok,.dlist button[aria-current="true"].ng{box-shadow:0 0 0 2px var(--accent)}
 .chart svg{width:100%;height:auto;display:block}
 .chart .grid{stroke:var(--line);stroke-width:1}
 .chart .axis{fill:var(--muted);font-size:11px;font-family:var(--f-mono)}
@@ -128,6 +130,7 @@ select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(-
 details.lesson{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg)}
 details.lesson summary{cursor:pointer;font-weight:700;font-size:13.5px}
 .lesson p{margin:6px 0;font-size:14px}
+.step .en u{text-decoration-thickness:1.5px;text-underline-offset:3px}
 .lesson p.pt{border-left:3px solid var(--cue);padding-left:8px;font-weight:500}
 article.lesson{border-top:1px solid var(--line);padding-top:10px}
 article.lesson h3{font-size:15px;margin:0 0 4px}
@@ -153,7 +156,7 @@ table.ltbl{margin:6px 0;width:auto}table.ltbl td{white-space:normal;font-size:13
 <div class="toast" id="toast" hidden></div>
 <script>
 "use strict";
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.1.0";
 /* ---------- 保存 ---------- */
 const LS = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
@@ -197,8 +200,8 @@ const KIND = {try:"Let’s try（音読）", further:"Further Practice（リピ�
 function checksOf(d){
   const out = [];
   d.items.forEach((it, ii) => {
-    if (d.type === "repeat") out.push({id:`${d.id}:${it.n}:0`, ii, k:0});
-    else for (let k = 1; k < it.chain.length; k++) out.push({id:`${d.id}:${it.n}:${k}`, ii, k});
+    if (d.type === "repeat") return;   // リピート練習（Unit 0）はチェックしない
+    for (let k = 1; k < it.chain.length; k++) out.push({id:`${d.id}:${it.n}:${k}`, ii, k});
   });
   return out;
 }
@@ -235,23 +238,30 @@ const audioKey = (d, sp) => `${d.id}:${sp}`;
 const hasAudio = d => ["n","s","a"].some(sp => AUDIO_KEYS.has(audioKey(d, sp)));
 const hasBothSpeeds = d => AUDIO_KEYS.has(audioKey(d,"n")) && AUDIO_KEYS.has(audioKey(d,"s"));
 // ドリルを開いたときにそのドリルの音声だけを読み出しておく（再生ボタンを押したらすぐ鳴るように）
-async function prepareAudio(d){
+async function prepareAudio(d, quiet){
   for (const sp of ["n","s","a"]){
     const k = audioKey(d, sp);
     if (!AUDIO_KEYS.has(k) || AUDIO_URL[k]) continue;
     try{ const b = await IDB.get(`audio:${BOOK}:${k}`); if (b) AUDIO_URL[k] = URL.createObjectURL(b); }catch(e){}
   }
-  const btn = document.getElementById("play"); if (btn) btn.disabled = false;
+  if (!quiet){ const btn = document.getElementById("play"); if (btn) btn.disabled = false; }
 }
 function playTrack(d){
   const sp = [SET.speed, SET.speed === "n" ? "s" : "n", "a"].find(x => AUDIO_KEYS.has(audioKey(d, x)));
   const key = sp && audioKey(d, sp), src = key && AUDIO_URL[key]; if (!src) return;
   if (playingKey === key && !player.paused){ player.pause(); return updAudio(); }
   if (playingKey !== key){ player.src = src; playingKey = key; }
-  player.play().catch(err => { if (err?.name !== "AbortError") toast("音声を再生できませんでした"); });
+  player.play().catch(err => { if (!["AbortError","NotAllowedError"].includes(err?.name)) toast("音声を再生できませんでした"); updAudio(); });
 }
+let curDrillId = null;
+// 解説の開閉は解説ごとに覚えておく（閉じた解説は、次から閉じた状態で出す）
+const closedSet = () => new Set(LS.get(K("closed"), []));
+const isClosed = d => !!d.lesson && closedSet().has(d.lesson);
 function updAudio(){
-  const b = document.getElementById("play"); if (b) b.textContent = player.paused ? "▶ 再生" : "❚❚ 一時停止";
+  const mine = playingKey && curDrillId && playingKey.startsWith(curDrillId + ":");
+  const b = document.getElementById("play"), r0 = document.getElementById("seek"), t0 = document.getElementById("atime");
+  if (!mine){ if (b) b.textContent = "▶ 再生"; if (r0) r0.value = 0; if (t0) t0.textContent = ""; return; }
+  if (b) b.textContent = player.paused ? "▶ 再生" : "❚❚ 一時停止";
   const r = document.getElementById("seek"); if (r && player.duration) r.value = player.currentTime / player.duration * 1000;
   const t = document.getElementById("atime"); if (t) t.textContent = player.duration ? `${fmt(player.currentTime)} / ${fmt(player.duration)}` : "";
 }
@@ -313,8 +323,8 @@ function renderHome(){
     <div class="today">
       <div class="meta"><span class="chip">${done ? "次回" : "今日"}</span><span class="num">Unit ${u}</span></div>
       <div class="ut">${esc(U.title)}</div>
-      <div class="small muted">ドリル ${U.drills.length}本・チェック ${list.length}個</div>
-      ${progLine(statOf(list,"open"),"c1","開本")}${progLine(statOf(list,"closed"),"c2","閉本")}
+      <div class="small muted">ドリル ${U.drills.length}本・${list.length ? `チェック ${list.length}個` : "リピート練習（チェックなし）"}</div>
+      ${list.length ? progLine(statOf(list,"open"),"c1","開本") + progLine(statOf(list,"closed"),"c2","閉本") : ""}
       ${done ? "" : `<button class="btn primary" id="start">${free && free.unit === u && !free.free ? `続きから（${free.di < 0 ? "解説" : "ドリル " + U.drills[free.di].id}）` : "学習を始める"}</button>`}
     </div>
     <div class="row small"><span class="muted">ほかの Unit を練習：</span><select id="other">${us.map(n => `<option value="${n}" ${n===u?"selected":""}>Unit ${n} ${esc(unit(n).title)}</option>`).join("")}</select><button class="btn sm" id="openOther">開く</button></div>
@@ -332,7 +342,7 @@ function stepHtml(s, opts){
   const st = check ? PROG[mode][check.id] : null;
   return `<div class="step ${hidden ? "hidden-step" : ""}">
     <span class="mk">${mk}</span>
-    <span class="en ${isCur ? "cur" : ""}">${hidden ? "&nbsp;" : esc(s.en)}${!hidden && s.cue && !hideCue ? `<span class="cue">（${esc(s.cue)}）</span>` : ""}</span>
+    <span class="en ${isCur ? "cur" : ""}">${hidden ? "&nbsp;" : s.enu ? esc(s.enu).replace(/\[/g, "<u>").replace(/\]/g, "</u>") : esc(s.en)}${!hidden && s.cue && !hideCue ? `<span class="cue">（${esc(s.cue)}）</span>` : ""}</span>
     ${check && !hidden ? `<span class="ck"><button class="ckb ng" data-ck="${check.id}" data-v="0" aria-pressed="${st?.last==="ng" && st.day===today()}" aria-label="できなかった">×</button><button class="ckb ok" data-ck="${check.id}" data-v="1" aria-pressed="${st?.last==="ok" && st.day===today()}" aria-label="できた">○</button></span>` : ""}
     ${!hidden && s.ja ? `<span class="ja">${esc(s.ja)}</span>` : ""}
     ${!hidden && s.note ? `<span class="nt">※${esc(s.note)}</span>` : ""}
@@ -346,13 +356,20 @@ function lessonHtml(l){
     : b.ex ? `<div class="lex">${b.ex.map(([en, ja]) => `<div><span class="en">${esc(en)}</span><span class="ja">${esc(ja)}</span></div>`).join("")}</div>`
     : b.tbl ? `<table class="ltbl">${b.tbl.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : "").join("");
 }
+// 今日すべての変換にチェックを付けたドリル：全部○なら緑、×があれば赤
+function doneClass(d, mode){
+  const cs = checksOf(d); if (!cs.length) return "";
+  const t = today(), sts = cs.map(c => PROG[mode][c.id]);
+  if (!sts.every(x => x && x.day === t)) return "";
+  return sts.some(x => x.last === "ng") ? "ng" : "ok";
+}
 function drillNav(U, mode){
   const intro = introsOf(U).length ? `<button data-di="-1" aria-current="${POS.di === -1}">解説</button>` : "";
-  return `<div class="dlist">${intro}${U.drills.map((x, i) => { const a = statOf(checksOf(x), mode); return `<button data-di="${i}" aria-current="${i===POS.di}" class="${a.ok===a.all ? "done" : ""}">${x.id}</button>`; }).join("")}</div>`;
+  return `<div class="dlist">${intro}${U.drills.map((x, i) => `<button data-di="${i}" aria-current="${i===POS.di}" class="${doneClass(x, mode)}">${x.id}</button>`).join("")}</div>`;
 }
 const headMeta = U => `<div class="meta"><span class="num">Unit ${POS.unit}・${esc(U.title)}</span>${POS.free ? `<span class="chip">自由練習</span>` : ""}<span class="num" id="clock" title="今日の学習時間"></span><span style="margin-left:auto">${modeSeg()}</span></div>`;
 function renderIntro(){
-  const U = unit(POS.unit), mode = SET.mode;
+  const U = unit(POS.unit), mode = SET.mode; curDrillId = null;
   view.innerHTML = `<section class="panel">${headMeta(U)}${drillNav(U, mode)}
     <h2>Unit ${POS.unit} の解説</h2>
     ${introsOf(U).map(l => `<article class="lesson"><h3>${esc(l.title)}</h3>${lessonHtml(l)}</article>`).join("")}
@@ -367,6 +384,7 @@ function renderIntro(){
 function renderDrill(){
   if (POS.di === -1) return renderIntro();
   const U = unit(POS.unit), d = U.drills[POS.di], mode = SET.mode;
+  curDrillId = d.id;
   const checks = checksOf(d), n = checks.length, byKey = new Map(checks.map((c, i) => [`${c.ii}:${c.k}`, i]));
   const reveal = mode === "open" && d.type !== "repeat";
   // 開本：ask＝問い（元の文と合図）を表示中、ans＝答えを表示した直後（○×を付けると次の問いが出る）
@@ -377,7 +395,7 @@ function renderDrill(){
   const items = d.items.map((it, ii) => {
     if (ii > lastItem) return "";
     const rows = it.chain.map((s, k) => {
-      if (d.type === "repeat") return stepHtml(s, {mk: it.label ? `${it.label})` : `${it.n})`, check: checks[byKey.get(`${ii}:0`)], mode});
+      if (d.type === "repeat") return stepHtml(s, {mk: it.label ? `${it.label})` : `${it.n})`, check: null, mode});
       const ci = k === 0 ? -1 : byKey.get(`${ii}:${k}`);
       if (reveal && k > 0 && ci > (askIdx >= 0 ? askIdx : R - 1)) return "";
       const hidden = reveal && ci === askIdx && askIdx >= 0;
@@ -387,14 +405,14 @@ function renderDrill(){
     return `<li>${rows}</li>`;
   }).join("");
   const st = statOf(checks, mode), last = POS.di === U.drills.length - 1;
-  const lesson = d.lesson && lessonOf(U, d.lesson), firstOfLesson = lesson && U.drills.findIndex(x => x.lesson === d.lesson) === POS.di;
+  const lesson = d.lesson && lessonOf(U, d.lesson);
   const nextLabel = last ? (POS.free ? "この Unit を終える" : "今日の Unit を終える") : "次のドリルへ →";
   const finished = !reveal || (stage === "ask" && askIdx < 0);
   view.innerHTML = `<section class="panel">
     ${headMeta(U)}${drillNav(U, mode)}
     <div class="dhead">
       <div class="dtitle"><b>${TYPE[d.type]}</b>${d.kind ? `<span class="small muted">${KIND[d.kind]}</span>` : ""}<span class="chip">Track ${esc(d.track.replace(/^Unit\s*/,""))}</span></div>
-      ${lesson ? `<details class="lesson" ${firstOfLesson ? "open" : ""}><summary>解説：${esc(lesson.title)}</summary>${lessonHtml(lesson)}</details>` : `<div class="small muted">${esc(d.section)}</div>`}
+      ${lesson ? `<details class="lesson" id="lessonBox" ${isClosed(d) ? "" : "open"}><summary>解説：${esc(lesson.title)}</summary>${lessonHtml(lesson)}</details>` : `<div class="small muted">${esc(d.section)}</div>`}
       <div class="instr">${esc(d.instruction)}</div>
       ${d.note ? `<div class="dnote">※${esc(d.note)}</div>` : ""}
     </div>
@@ -402,11 +420,11 @@ function renderDrill(){
        <div class="arow"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置"><span class="num" id="atime"></span><button class="btn sm" id="play">▶ 再生</button></div></div>`
      : `<div class="small muted">音声は未読み込みです（「データ」タブで音声入りのデータファイルを読み込むと再生できます）</div>`}
     <ol class="items">${items}</ol>
-    <div class="row small muted">このドリル（${mode === "open" ? "開本" : "閉本"}）：○ ${st.ok} / ${st.all}</div>
+    ${st.all ? `<div class="row small muted">このドリル（${mode === "open" ? "開本" : "閉本"}）：○ ${st.ok} / ${st.all}</div>` : ""}
     <div class="stick">
       ${!finished ? (stage === "ask" ? `<button class="btn primary" id="reveal">答えを表示 <span class="kbd small">(Space)</span></button>`
                                      : `<span class="small" style="align-self:center;flex:1">言えたら ○、言えなかったら × <span class="kbd muted">(2 / 1)</span></span><button class="btn sm" id="skip" style="flex:none">判定せず次へ</button>`)
-        : `${mode === "closed" || d.type === "repeat" ? `<button class="btn" id="allok">未チェックを全部○</button>` : ""}<button class="btn primary" id="nextd">${nextLabel}</button>`}
+        : `${mode === "closed" && checks.length ? `<button class="btn" id="allok">未チェックを全部○</button>` : ""}<button class="btn primary" id="nextd">${nextLabel}</button>`}
     </div>
     <div class="row"><button class="btn sm" id="prevd" ${POS.di <= 0 && !introsOf(U).length ? "disabled" : ""}>← 前へ</button>${reveal ? `<button class="btn sm" id="again">最初から</button>` : ""}<button class="btn sm" id="home" style="margin-left:auto">ホームへ</button></div>
   </section>`;
@@ -427,18 +445,33 @@ function renderDrill(){
   if ($("nextd")) $("nextd").onclick = () => last ? endUnit() : moveDrill(POS.di + 1);
   if ($("prevd")) $("prevd").onclick = () => moveDrill(POS.di - 1);
   if ($("again")) $("again").onclick = () => { POS.rev = 0; POS.stage = "ask"; save(); renderDrill(); };
-  $("home").onclick = () => { player.pause(); screen = "home"; render(); };
+  $("home").onclick = () => { stopAudio(); screen = "home"; render(); };
+  if ($("lessonBox")) $("lessonBox").ontoggle = ev => {
+    const set = closedSet(), open = ev.target.open;
+    if (open) set.delete(d.lesson); else set.add(d.lesson);
+    LS.set(K("closed"), [...set]);
+    if (!open && hasAudio(d) && player.paused && !$("play")?.disabled) playTrack(d);   // 解説を閉じたら音声を流す
+  };
   updAudio(); tickClock();
   if (hasAudio(d) && !["n","s","a"].every(sp => !AUDIO_KEYS.has(audioKey(d, sp)) || AUDIO_URL[audioKey(d, sp)])){ $("play").disabled = true; prepareAudio(d); }
   const cur = view.querySelector(".hidden-step, .cur"); if (cur && reveal) cur.scrollIntoView({block:"nearest"});
 }
+function stopAudio(){ player.pause(); player.removeAttribute("src"); try{ player.load(); }catch(e){} playingKey = null; }
 function moveDrill(i){
   const U = unit(POS.unit); if (i < (introsOf(U).length ? -1 : 0) || i >= U.drills.length) return;
-  player.pause(); playingKey = null;
+  stopAudio();
   POS.di = i; POS.rev = 0; POS.stage = "ask"; save(); renderDrill(); window.scrollTo({top:0});
+  if (i < 0) return;
+  const d = U.drills[i], nx = U.drills[i + 1];
+  // 解説を閉じてあるドリルは、開いたときに音声を自動で再生する
+  if (hasAudio(d) && isClosed(d)){
+    const ready = ["n","s","a"].every(sp => !AUDIO_KEYS.has(audioKey(d, sp)) || AUDIO_URL[audioKey(d, sp)]);
+    if (ready) playTrack(d); else prepareAudio(d).then(() => { if (curDrillId === d.id) playTrack(d); });
+  }
+  if (nx && hasAudio(nx)) prepareAudio(nx, true);   // 次のドリルの音声を先に読み出しておく
 }
 function endUnit(){
-  player.pause();
+  stopAudio();
   if (!POS.free && !passDone()){ const u = POS.unit; finishToday(); toast(`Unit ${u} が終わりました。次回は Unit ${todayUnit()} です`); }
   else { POS = null; save(); toast("練習を終えました"); }
   screen = "home"; render();
@@ -500,7 +533,7 @@ function timeBlock(){
 function renderProgress(){
   const all = UNITS().flatMap(unitChecks);
   const cell = s => s.tried ? `<td class="cell ${LEVEL(pct(s))}"><b>${Math.floor(pct(s))}%</b><small>${s.ok}/${s.all}</small></td>` : `<td class="cell lv-none">未着手<small>${s.all}</small></td>`;
-  const rows = UNITS().map(n => { const l = unitChecks(n); return `<tr><th scope="row" class="num">${n}</th><td class="ut">${esc(unit(n).title)}</td>${cell(statOf(l,"open"))}${cell(statOf(l,"closed"))}</tr>`; }).join("");
+  const rows = UNITS().map(n => { const l = unitChecks(n); if (!l.length) return `<tr><th scope="row" class="num">${n}</th><td class="ut">${esc(unit(n).title)}</td><td class="cell lv-none" colspan="2">リピート練習（記録なし）</td></tr>`; return `<tr><th scope="row" class="num">${n}</th><td class="ut">${esc(unit(n).title)}</td>${cell(statOf(l,"open"))}${cell(statOf(l,"closed"))}</tr>`; }).join("");
   view.innerHTML = `<section class="panel"><h2 class="ph">達成状況</h2>
     ${[["open","開本","c1"],["closed","閉本","c2"]].map(([m,label,cls]) => { const s = statOf(all, m); return `<div><div class="row" style="justify-content:space-between"><span><i class="sw ${cls}"></i>${label}</span><b class="num" style="font-size:18px;color:var(--ink)">${pct(s)}%</b></div>
       <div class="bar big"><i class="${cls}" style="width:${pct(s)}%"></i></div><span class="small muted">${s.ok} / ${s.all}（着手 ${s.tried}）</span></div>`; }).join("")}
@@ -560,7 +593,10 @@ async function importPack(file, onStep){
   const head = JSON.parse(await file.slice(12, 12 + n).text());
   if (!head.book?.id || !Array.isArray(head.units)) throw new Error("format");
   const id = head.book.id, base = 12 + n, entries = Object.entries(head.audio || {});
-  await IDB.putMany({}, `audio:${id}:`);   // 前の音声を消す
+  // 音声の入っていないデータファイル（文章だけの更新）なら、今の音声をそのまま使う
+  let keep = [];
+  if (!entries.length){ const old = await IDB.get(`head:${id}`).catch(() => null); keep = old?.audio || []; }
+  else await IDB.putMany({}, `audio:${id}:`);   // 前の音声を消す
   for (let i = 0; i < entries.length; i += 8){
     const put = {};
     for (const [k, [off, len]] of entries.slice(i, i + 8))
@@ -568,7 +604,7 @@ async function importPack(file, onStep){
     await IDB.putMany(put);
     onStep(`音声を保存しています… ${Math.min(i + 8, entries.length)} / ${entries.length}`);
   }
-  await IDB.putMany({[`head:${id}`]: {book: head.book, units: head.units, audio: entries.map(e => e[0]), imported: Date.now()}});
+  await IDB.putMany({[`head:${id}`]: {book: head.book, units: head.units, audio: entries.length ? entries.map(e => e[0]) : keep, imported: Date.now()}});
   try{ await navigator.storage?.persist?.(); }catch(e){}
   return id;
 }
